@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { useT } from "../lib/i18n";
 import { colors } from "../lib/theme";
 import { Chip, Field, Label, SecondaryButton } from "./ui";
-import type { Currency } from "../lib/petty";
+import { CURRENCIES, type Currency } from "../lib/petty";
 import type { PickedFile } from "../lib/upload";
 import { chooseFile, takePhoto } from "../lib/pickFile";
 
@@ -11,6 +11,8 @@ export type ClaimValues = {
   date: string;
   supplier: string;
   projectName: string;
+  /** Optional free-text purpose of the expense. */
+  description: string;
   currency: Currency;
   amount: string;
   attachment: PickedFile | null;
@@ -60,11 +62,24 @@ export default function ClaimFields({ values, onChange, projects, suppliers, err
         </View>
       </Field>
 
+      <Field>
+        <Label>{t("pcDescription")} <Text style={styles.muted}>{t("pcOptional")}</Text></Label>
+        <TextInput
+          style={[styles.input, styles.multiline]}
+          value={values.description}
+          onChangeText={(v) => onChange({ description: v })}
+          placeholder={t("pcDescriptionPlaceholder")}
+          placeholderTextColor={colors.faint}
+          multiline
+          maxLength={500}
+        />
+      </Field>
+
       <View style={styles.row}>
         <View style={{ flex: 1, gap: 6 }}>
           <Label required>{t("pcCurrency")}</Label>
           <View style={styles.chips}>
-            {(["SGD", "MYR"] as Currency[]).map((c) => (
+            {CURRENCIES.map((c) => (
               <Chip key={c} label={c} selected={values.currency === c} onPress={() => onChange({ currency: c })} />
             ))}
           </View>
@@ -98,6 +113,7 @@ export default function ClaimFields({ values, onChange, projects, suppliers, err
 
 const styles = StyleSheet.create({
   input: { borderWidth: 1, borderColor: colors.border, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, color: colors.text, backgroundColor: colors.card },
+  multiline: { minHeight: 72, textAlignVertical: "top" },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   row: { flexDirection: "row", gap: 12, alignItems: "flex-start" },
   muted: { fontSize: 12, color: colors.muted },

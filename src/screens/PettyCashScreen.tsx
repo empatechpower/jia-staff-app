@@ -21,6 +21,7 @@ const emptyForm = (): ClaimValues => ({
   date: toDateKeyNow(),
   supplier: "",
   projectName: "",
+  description: "",
   currency: "SGD",
   amount: "",
   attachment: null,
@@ -89,6 +90,7 @@ export default function PettyCashScreen({ navigation }: Props) {
           date: c.date,
           supplier: c.supplier,
           project_name: c.projectName,
+          description: c.description.trim(),
           currency: c.currency,
           amount: c.amount,
           attachment: url,
@@ -116,9 +118,9 @@ export default function PettyCashScreen({ navigation }: Props) {
   }
 
   const queuedTotal = formatTotals(queue.map((q) => ({
-    id: q.key, date: q.date, supplier: q.supplier, projectName: q.projectName,
+    id: q.key, date: q.date, supplier: q.supplier, projectName: q.projectName, description: q.description,
     currency: q.currency as Currency, amount: Number(q.amount), attachmentUrl: "", status: "pending" as const,
-    rejectionReason: "", month: "", year: 0,
+    rejectionReason: "", paymentStatus: "pending" as const, paidAt: "", month: "", year: 0,
   })));
 
   if (submitted) {

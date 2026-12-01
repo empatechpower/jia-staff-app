@@ -39,12 +39,22 @@ export default function PettyCashHistoryScreen({ navigation }: Props) {
   const filtered = claims.filter((c) => (month === "All" || c.month === month) && (year === "All" || c.year === year));
   const sorted = [...filtered].sort((a, b) => b.date.localeCompare(a.date));
 
+  const approved = filtered.filter((c) => c.status === "approved");
   const tiles: { label: string; list: Claim[]; color: string }[] = [
     { label: t("pcTotalClaimed"), list: filtered, color: colors.text },
-    { label: t("pending"), list: filtered.filter((c) => c.status === "pending"), color: colors.muted },
-    { label: t("approved"), list: filtered.filter((c) => c.status === "approved"), color: colors.success },
+    { label: t("pcPendingApproval"), list: filtered.filter((c) => c.status === "pending"), color: colors.muted },
+    { label: t("approved"), list: approved, color: colors.success },
     { label: t("rejected"), list: filtered.filter((c) => c.status === "rejected"), color: colors.danger },
+    { label: t("pcPendingPayment"), list: approved.filter((c) => c.paymentStatus !== "paid"), color: colors.warning },
+    { label: t("pcPaid"), list: approved.filter((c) => c.paymentStatus === "paid"), color: colors.success },
   ];
+
+  const claimStatusLabel = (c: Claim) => (c.status === "pending" ? t("pcPendingApproval") : t(c.status));
+  // Payment status only applies once the claim is approved.
+  const paymentStatusLabel = (c: Claim) =>
+    c.status !== "approved" ? "—" : c.paymentStatus === "paid" ? t("pcPaid") : t("pcPendingPayment");
+  const paymentStatusColor = (c: Claim) =>
+    c.status !== "approved" ? colors.faint : c.paymentStatus === "paid" ? colors.success : colors.warning;
 
   function toggle(id: string) {
     setExpanded((prev) => {
@@ -93,11 +103,22 @@ export default function PettyCashHistoryScreen({ navigation }: Props) {
                 <Text style={styles.title} numberOfLines={1}>{c.supplier || "—"}</Text>
                 <Text style={styles.muted}>{c.currency} {c.amount.toFixed(2)} · {c.date}</Text>
               </View>
-              <Text style={[styles.status, { color: STATUS_COLOR[c.status] }]}>{t(c.status)}</Text>
+              <View style={styles.statusCol}>
+                <Text style={styles.statusLabel}>{t("pcClaimStatus")}</Text>
+                <Text style={[styles.status, { color: STATUS_COLOR[c.status] }]}>{claimStatusLabel(c)}</Text>
+              </View>
+              <View style={styles.statusCol}>
+                <Text style={styles.statusLabel}>{t("pcPaymentStatus")}</Text>
+                <Text style={[styles.status, { color: paymentStatusColor(c) }]}>{paymentStatusLabel(c)}</Text>
+              </View>
             </Pressable>
             {open && (
               <View style={styles.body}>
                 <Text style={styles.muted}>{t("colProject")}: {c.projectName || "—"}</Text>
+                {c.status === "approved" && c.paymentStatus === "paid" && (
+                  <Text style={styles.muted}>{t("pcPaidOn")}: {c.paidAt || "—"}</Text>
+                )}
+                {!!c.description && <Text style={styles.muted}>{t("pcDescription")}: {c.description}</Text>}
                 {!!c.attachmentUrl && (
                   <Pressable onPress={() => Linking.openURL(c.attachmentUrl)}>
                     <Text style={styles.link}>{t("pcViewAttachment")}</Text>
@@ -131,6 +152,8 @@ const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", padding: 16, gap: 8 },
   title: { fontSize: 14, fontWeight: "600", color: colors.text },
   status: { fontSize: 12, fontWeight: "600" },
+  statusCol: { alignItems: "center", minWidth: 72 },
+  statusLabel: { fontSize: 10, color: colors.muted },
   body: { borderTopWidth: 1, borderTopColor: colors.border, padding: 16, gap: 10 },
   muted: { fontSize: 13, color: colors.muted },
   link: { color: colors.primary, fontWeight: "600", fontSize: 14 },

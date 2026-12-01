@@ -5,6 +5,7 @@ export type RootStackParamList = {
   MyRecords: undefined;
   LeaveRequest: undefined;
   LeaveHistory: undefined;
+  LeaveEdit: { requestId: string };
   PettyCash: undefined;
   PettyCashHistory: undefined;
   PettyCashEdit: { claimId: string };

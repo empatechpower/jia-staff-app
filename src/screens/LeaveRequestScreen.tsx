@@ -135,17 +135,24 @@ export default function LeaveRequestScreen({ navigation }: Props) {
           <Text style={styles.th}>{t("colUsed")}</Text>
           <Text style={styles.th}>{t("colRemaining")}</Text>
         </View>
-        {entitlements.map((e) => {
-          const rem = Math.max(0, e.entitlement - e.used);
-          return (
-            <View key={e.type} style={styles.tr}>
-              <Text style={[styles.td, { flex: 2 }]}>{e.abbr}</Text>
-              <Text style={styles.td}>{e.entitlement}</Text>
-              <Text style={styles.td}>{e.used}</Text>
-              <Text style={[styles.td, { color: rem === 0 ? colors.danger : colors.success, fontWeight: "600" }]}>{rem}</Text>
-            </View>
-          );
-        })}
+        {entitlements
+          // Hide types the employee isn't eligible for (entitlement 0) — except
+          // Unpaid Leave, whose 0 means "uncapped" by convention, not "ineligible".
+          .filter((e) => e.entitlement > 0 || e.type === "Unpaid Leave")
+          .map((e) => {
+            const isUnpaid = e.type === "Unpaid Leave";
+            const rem = Math.max(0, e.entitlement - e.used);
+            return (
+              <View key={e.type} style={styles.tr}>
+                <Text style={[styles.td, { flex: 2 }]}>{e.abbr}</Text>
+                <Text style={styles.td}>{isUnpaid ? t("unlimited") : e.entitlement}</Text>
+                <Text style={styles.td}>{e.used}</Text>
+                <Text style={[styles.td, { color: isUnpaid ? colors.muted : rem === 0 ? colors.danger : colors.success, fontWeight: "600" }]}>
+                  {isUnpaid ? "—" : rem}
+                </Text>
+              </View>
+            );
+          })}
       </Card>
 
       <Card>

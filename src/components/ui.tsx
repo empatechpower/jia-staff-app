@@ -1,10 +1,10 @@
 import React from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View, type ViewStyle } from "react-native";
-import { colors } from "../lib/theme";
+import { colors, portalAccent } from "../lib/theme";
 
-export function Chip({ label, selected, onPress, disabled }: { label: string; selected: boolean; onPress: () => void; disabled?: boolean }) {
+export function Chip({ label, selected, onPress, disabled, color = portalAccent }: { label: string; selected: boolean; onPress: () => void; disabled?: boolean; color?: string }) {
   return (
-    <Pressable onPress={onPress} disabled={disabled} style={[styles.chip, selected && styles.chipSelected, disabled && styles.disabled]}>
+    <Pressable onPress={onPress} disabled={disabled} style={[styles.chip, selected && { backgroundColor: color, borderColor: color }, disabled && styles.disabled]}>
       <Text style={[styles.chipText, selected && styles.chipTextSelected]} numberOfLines={1}>{label}</Text>
     </Pressable>
   );
@@ -32,18 +32,18 @@ export function Field({ error, children }: { error?: string; children: React.Rea
   );
 }
 
-export function PrimaryButton({ label, onPress, disabled, busy }: { label: string; onPress: () => void; disabled?: boolean; busy?: boolean }) {
+export function PrimaryButton({ label, onPress, disabled, busy, color = portalAccent }: { label: string; onPress: () => void; disabled?: boolean; busy?: boolean; color?: string }) {
   return (
-    <Pressable style={[styles.primaryButton, (disabled || busy) && styles.disabled]} onPress={onPress} disabled={disabled || busy}>
+    <Pressable style={[styles.primaryButton, { backgroundColor: color }, (disabled || busy) && styles.disabled]} onPress={onPress} disabled={disabled || busy}>
       {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryButtonText}>{label}</Text>}
     </Pressable>
   );
 }
 
-export function SecondaryButton({ label, onPress }: { label: string; onPress: () => void }) {
+export function SecondaryButton({ label, onPress, color = portalAccent }: { label: string; onPress: () => void; color?: string }) {
   return (
-    <Pressable style={styles.secondaryButton} onPress={onPress}>
-      <Text style={styles.secondaryButtonText}>{label}</Text>
+    <Pressable style={[styles.secondaryButton, { borderColor: color }]} onPress={onPress}>
+      <Text style={[styles.secondaryButtonText, { color }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -51,16 +51,15 @@ export function SecondaryButton({ label, onPress }: { label: string; onPress: ()
 
 const styles = StyleSheet.create({
   chip: { borderWidth: 1, borderColor: colors.border, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: colors.card },
-  chipSelected: { backgroundColor: colors.primary, borderColor: colors.primary },
   chipText: { fontSize: 13, color: colors.text },
   chipTextSelected: { color: "#fff", fontWeight: "600" },
   card: { backgroundColor: colors.card, borderRadius: 16, padding: 16, gap: 12 },
   label: { fontSize: 12, fontWeight: "600", color: colors.text },
   required: { color: colors.danger },
   danger: { fontSize: 12, color: colors.danger },
-  primaryButton: { backgroundColor: colors.primary, borderRadius: 12, paddingVertical: 14, alignItems: "center", justifyContent: "center", minHeight: 48 },
+  primaryButton: { borderRadius: 12, paddingVertical: 14, alignItems: "center", justifyContent: "center", minHeight: 48 },
   primaryButtonText: { color: "#fff", fontWeight: "600", fontSize: 15 },
-  secondaryButton: { borderWidth: 1, borderColor: colors.primary, borderRadius: 12, paddingVertical: 12, alignItems: "center" },
-  secondaryButtonText: { color: colors.primary, fontWeight: "600", fontSize: 14 },
+  secondaryButton: { borderWidth: 1, borderRadius: 12, paddingVertical: 12, alignItems: "center" },
+  secondaryButtonText: { fontWeight: "600", fontSize: 14 },
   disabled: { opacity: 0.5 },
 });

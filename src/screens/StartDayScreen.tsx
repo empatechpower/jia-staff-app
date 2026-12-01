@@ -9,6 +9,7 @@ import { colors } from "../lib/theme";
 import { useT } from "../lib/i18n";
 import { loadProjects, type Project } from "../lib/projects";
 import { distanceInMeters, isWithinRadius, nearestDistance, OFFICE_LOCATION, GEOFENCE_RADIUS_METERS, type LatLng } from "../lib/geo";
+import { reverseGeocode } from "../lib/hr";
 
 const LOCATIONS = ["On Site", "Office", "WFH"] as const;
 type Location_ = (typeof LOCATIONS)[number];
@@ -25,12 +26,26 @@ export default function StartDayScreen({ navigation }: NativeStackScreenProps<Ro
   const [projects, setProjects] = useState<Project[]>([]);
   const [projectId, setProjectId] = useState("");
   const [gps, setGps] = useState<GpsState>({ status: "requesting", coords: null });
+  const [address, setAddress] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [startTime] = useState(() => fmtTime(Date.now()));
+  // Falls back to the old hardcoded point/radius if the office location hasn't
+  // been configured yet (or the fetch fails) so clock-in keeps working either way —
+  // same fallback behavior as web's ClockInSheet.
+  const [officeLocation, setOfficeLocation] = useState<LatLng>(OFFICE_LOCATION);
+  const [officeRadius, setOfficeRadius] = useState(GEOFENCE_RADIUS_METERS);
 
   useEffect(() => {
     loadProjects().then(setProjects).catch(() => {});
+    api.hr
+      .getOfficeLocation()
+      .then((res: any) => {
+        const r = res?.response?.results ?? res?.response;
+        if (r?.lat != null && r?.lng != null) setOfficeLocation({ lat: Number(r.lat), lng: Number(r.lng) });
+        if (r?.radius_meters) setOfficeRadius(Number(r.radius_meters));
+      })
+      .catch(() => {});
     (async () => {
       try {
         const perm = await Location.requestForegroundPermissionsAsync();
@@ -39,7 +54,9 @@ export default function StartDayScreen({ navigation }: NativeStackScreenProps<Ro
           return;
         }
         const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
-        setGps({ status: "obtained", coords: { lat: pos.coords.latitude, lng: pos.coords.longitude } });
+        const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        setGps({ status: "obtained", coords });
+        reverseGeocode(coords.lat, coords.lng).then(setAddress).catch(() => {});
       } catch {
         setGps({ status: "denied", coords: null });
       }
@@ -52,10 +69,10 @@ export default function StartDayScreen({ navigation }: NativeStackScreenProps<Ro
 
   // Office checks one fixed point; On Site checks the nearest of the project's saved sites.
   const targets: LatLng[] = useMemo(() => {
-    if (isOffice) return [OFFICE_LOCATION];
+    if (isOffice) return [officeLocation];
     if (isOnSite && selectedProject) return selectedProject.sites;
     return [];
-  }, [isOffice, isOnSite, selectedProject]);
+  }, [isOffice, isOnSite, selectedProject, officeLocation]);
 
   const distance = gps.coords ? nearestDistance(gps.coords, targets) : null;
   const geofenced = isOffice || isOnSite;
@@ -65,8 +82,8 @@ export default function StartDayScreen({ navigation }: NativeStackScreenProps<Ro
   else if (isOnSite && !projectId) blockReason = t("selectProjectFirst");
   else if (isOnSite && selectedProject && selectedProject.sites.length === 0)
     blockReason = t("noSiteSaved");
-  else if (geofenced && distance !== null && !isWithinRadius(distance))
-    blockReason = `${Math.round(distance)}m · ${t("mustBeWithin")} ${GEOFENCE_RADIUS_METERS}m`;
+  else if (geofenced && distance !== null && !isWithinRadius(distance, officeRadius))
+    blockReason = `${Math.round(distance)}m · ${t("mustBeWithin")} ${officeRadius}m`;
   const canClockIn = !submitting && blockReason === "";
 
   async function clockIn() {
@@ -116,11 +133,16 @@ export default function StartDayScreen({ navigation }: NativeStackScreenProps<Ro
         <View style={styles.gpsBox}>
           {gps.status === "requesting" && <Text style={styles.muted}>{t("detecting")}</Text>}
           {gps.status === "denied" && <Text style={styles.danger}>{t("gpsDenied")}</Text>}
+          {gps.status === "obtained" && (
+            <Text style={styles.muted}>
+              {address ?? `${gps.coords!.lat.toFixed(5)}, ${gps.coords!.lng.toFixed(5)}`}
+            </Text>
+          )}
           {gps.status === "obtained" && geofenced && distance !== null && (
-            <Text style={isWithinRadius(distance) ? styles.success : styles.danger}>
-              {isWithinRadius(distance)
+            <Text style={isWithinRadius(distance, officeRadius) ? styles.success : styles.danger}>
+              {isWithinRadius(distance, officeRadius)
                 ? `${t("withinRange")} — ${Math.round(distance)}m.`
-                : `${Math.round(distance)}m · ${t("mustBeWithin")} ${GEOFENCE_RADIUS_METERS}m.`}
+                : `${Math.round(distance)}m · ${t("mustBeWithin")} ${officeRadius}m.`}
             </Text>
           )}
           {gps.status === "obtained" && !geofenced && <Text style={styles.muted}>{t("locationRecorded")}</Text>}

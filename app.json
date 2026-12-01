@@ -3,6 +3,7 @@
     "name": "JIA Staff",
     "slug": "jia-staff",
     "version": "1.0.0",
+    "scheme": "jiastaff",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -13,14 +14,19 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#E2D9C8",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
       "package": "sg.jiaideas.staff",
-      "versionCode": 1
+      "versionCode": 5,
+      "permissions": [
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -40,7 +46,17 @@
           "photosPermission": "Used to attach petty cash receipts from your photos."
         }
       ],
-      "expo-document-picker"
-    ]
+      "expo-document-picker",
+      "expo-web-browser",
+      "expo-status-bar",
+      "expo-sharing",
+      "./plugins/withOptionalPortraitFeature"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "3359abc2-70b5-4c1b-933a-cab059c717f9"
+      }
+    },
+    "owner": "kaodinna"
   }
 }

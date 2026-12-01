@@ -34,8 +34,8 @@ export function nearestDistance(from: LatLng, targets: LatLng[]): number | null 
   return Math.min(...targets.map((t) => distanceInMeters(from, t)));
 }
 
-export function isWithinRadius(distance: number | null): boolean {
-  return distance !== null && distance <= GEOFENCE_RADIUS_METERS;
+export function isWithinRadius(distance: number | null, radius: number = GEOFENCE_RADIUS_METERS): boolean {
+  return distance !== null && distance <= radius;
 }
 
 export { OFFICE_LOCATION, GEOFENCE_RADIUS_METERS };

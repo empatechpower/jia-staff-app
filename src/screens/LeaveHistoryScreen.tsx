@@ -1,10 +1,14 @@
 import React, { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useAuth } from "../lib/auth";
 import { useT } from "../lib/i18n";
 import { colors } from "../lib/theme";
 import { Card, Chip } from "../components/ui";
 import { loadLeaveHistory, type LeaveRecord, type DayType } from "../lib/leave";
+import type { RootStackParamList } from "../navigation";
+
+type Props = NativeStackScreenProps<RootStackParamList, "LeaveHistory">;
 
 const STATUS_COLOR: Record<LeaveRecord["status"], string> = {
   approved: colors.success,
@@ -13,7 +17,7 @@ const STATUS_COLOR: Record<LeaveRecord["status"], string> = {
   cancelled: colors.muted,
 };
 
-export default function LeaveHistoryScreen() {
+export default function LeaveHistoryScreen({ navigation }: Props) {
   const { t } = useT();
   const { staffId } = useAuth();
   const [records, setRecords] = useState<LeaveRecord[]>([]);
@@ -86,6 +90,11 @@ export default function LeaveHistoryScreen() {
                 <Text style={styles.muted}>{t("colTo")}: {r.to}</Text>
                 <Text style={styles.muted}>{t("colDays")}: {dayLabel}</Text>
                 {!!r.reason && <Text style={styles.muted}>{t("colReason")}: {r.reason}</Text>}
+                {r.status === "pending" && (
+                  <Pressable onPress={() => navigation.navigate("LeaveEdit", { requestId: r.id })}>
+                    <Text style={styles.link}>{t("editLeaveApplication")}</Text>
+                  </Pressable>
+                )}
               </View>
             )}
           </Card>
@@ -105,4 +114,5 @@ const styles = StyleSheet.create({
   status: { fontSize: 12, fontWeight: "600" },
   body: { borderTopWidth: 1, borderTopColor: colors.border, padding: 16, gap: 6 },
   muted: { fontSize: 13, color: colors.muted },
+  link: { fontSize: 13, color: colors.primary, fontWeight: "600" },
 });
