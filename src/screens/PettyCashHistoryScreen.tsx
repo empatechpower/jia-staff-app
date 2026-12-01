@@ -1,11 +1,12 @@
 import React, { useCallback, useState } from "react";
-import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
+import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useT } from "../lib/i18n";
 import { colors } from "../lib/theme";
-import { Card, Chip, SecondaryButton } from "../components/ui";
+import { Card, Chip, PrimaryButton, SecondaryButton } from "../components/ui";
 import { loadClaims, formatTotals, type Claim, type PettyStatus } from "../lib/petty";
 import type { RootStackParamList } from "../navigation";
 
@@ -25,6 +26,26 @@ export default function PettyCashHistoryScreen({ navigation }: Props) {
   const [month, setMonth] = useState("All");
   const [year, setYear] = useState<number | "All">("All");
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const [deleteTarget, setDeleteTarget] = useState<Claim | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+
+  // Only pending claims can be deleted; Bubble enforces the same rule server-side.
+  async function confirmDelete() {
+    if (!deleteTarget || deleteTarget.status !== "pending") return;
+    const id = deleteTarget.id;
+    setDeleting(true);
+    setDeleteError("");
+    try {
+      await api.hr.deletePettyCashClaim(id);
+      setClaims((prev) => prev.filter((c) => c.id !== id));
+      setDeleteTarget(null);
+    } catch {
+      setDeleteError(t("pcDeleteError"));
+    } finally {
+      setDeleting(false);
+    }
+  }
 
   // Reloads every time the screen comes back into focus, so an edit shows up immediately.
   useFocusEffect(
@@ -130,13 +151,43 @@ export default function PettyCashHistoryScreen({ navigation }: Props) {
                   <Text style={styles.danger}>{t("pcRejectedReason")}: {c.rejectionReason}</Text>
                 )}
                 {c.status === "pending" && (
-                  <SecondaryButton label={t("pcEdit")} onPress={() => navigation.navigate("PettyCashEdit", { claimId: c.id })} />
+                  <View style={styles.actionsRow}>
+                    <View style={{ flex: 1 }}>
+                      <SecondaryButton label={t("pcEdit")} onPress={() => navigation.navigate("PettyCashEdit", { claimId: c.id })} />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <SecondaryButton label={t("pcDeleteClaim")} color={colors.danger} onPress={() => { setDeleteError(""); setDeleteTarget(c); }} />
+                    </View>
+                  </View>
                 )}
               </View>
             )}
           </Card>
         );
       })}
+
+      <Modal visible={!!deleteTarget} animationType="slide" transparent onRequestClose={() => { if (!deleting) setDeleteTarget(null); }}>
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalSheet}>
+            <Text style={styles.modalTitle}>{t("pcDeleteTitle")}</Text>
+            {deleteTarget && (
+              <Text style={styles.modalSubtitle}>
+                {deleteTarget.supplier || "—"} · {deleteTarget.currency} {deleteTarget.amount.toFixed(2)} · {deleteTarget.date}
+              </Text>
+            )}
+            <Text style={styles.modalSubtitle}>{t("pcDeleteDesc")}</Text>
+            {!!deleteError && <Text style={styles.danger}>{deleteError}</Text>}
+            <View style={styles.actionsRow}>
+              <View style={{ flex: 1 }}>
+                <SecondaryButton label={t("pcKeepClaim")} onPress={() => !deleting && setDeleteTarget(null)} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <PrimaryButton label={deleting ? t("pcDeleting") : t("pcDeleteClaim")} busy={deleting} onPress={confirmDelete} color={colors.danger} />
+              </View>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </ScrollView>
   );
 }
@@ -160,4 +211,9 @@ const styles = StyleSheet.create({
   muted: { fontSize: 13, color: colors.muted },
   link: { color: colors.primary, fontWeight: "600", fontSize: 14 },
   danger: { fontSize: 13, color: colors.danger },
+  actionsRow: { flexDirection: "row", gap: 8 },
+  modalOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "flex-end" },
+  modalSheet: { backgroundColor: "#fff", borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, gap: 10 },
+  modalTitle: { fontSize: 16, fontWeight: "700", color: colors.text, textAlign: "center" },
+  modalSubtitle: { fontSize: 13, color: "#666", textAlign: "center" },
 });

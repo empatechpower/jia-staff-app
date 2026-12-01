@@ -104,6 +104,8 @@ export const api = {
     submitPettyCashClaim: (payload: Record<string, any>) => post("/submit_petty_cash_claim", payload),
     updatePettyCashClaim: (claimId: string, payload: Record<string, any>) =>
       post("/update_petty_cash_claim", { claim_id: claimId, ...payload }),
+    /** Employee deletes their own claim; Bubble only allows it while status is pending. */
+    deletePettyCashClaim: (claimId: string) => post<void>("/delete_petty_cash_claim", { claim_id: claimId }),
     getAllSuppliers: () => get("/get_all_suppliers"),
 
     // HR management (hr role) — same endpoints as the web app's src/services/api.ts `hr` namespace.
