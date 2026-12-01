@@ -78,6 +78,14 @@ export const api = {
     }) => post<{ response: { timesheet_entry_id: string } }>("/clock_in", payload),
     clockOut: (payload: { timesheet_entry_id: string; clock_out_time: string }) =>
       post("/clock_out", payload),
+    /** Employee forgot to clock in: creates an entry with only a clock-out time for HR to complete. */
+    clockOutWithoutClockIn: (payload: { staff_id: string; clock_out_time: string; latitude?: number; longitude?: number }) =>
+      post<{ response: { timesheet_entry_id: string } }>("/clock_out_without_clock_in", payload),
+    /** HR/admin corrects clock-in/out times; Bubble records a TimesheetAudit row. Empty string = unchanged. */
+    updateTimesheetEntry: (payload: { entry_id: string; clock_in_time: string; clock_out_time: string; reason?: string }) =>
+      post<void>("/update_timesheet_entry", payload),
+    getTimesheetAudit: (entryId: string) =>
+      get<{ response: { results: any[]; remaining: number } }>(`/get_timesheet_audit?entry_id=${entryId}`),
     recordProjectAttendance: (payload: {
       timesheet_entry_id: string;
       staff_id: string;

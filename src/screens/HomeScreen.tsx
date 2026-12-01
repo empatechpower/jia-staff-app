@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { api } from "../lib/api";
@@ -81,6 +81,31 @@ export default function HomeScreen({ navigation }: Props) {
     load();
   }
 
+  // "Forgot to clock in": ends the day with only a clock-out so HR can fill in the start.
+  const [dayEndedWithoutClockInAt, setDayEndedWithoutClockInAt] = useState<string | null>(null);
+  const [endingWithoutClockIn, setEndingWithoutClockIn] = useState(false);
+
+  function confirmEndDayWithoutClockIn() {
+    Alert.alert(t("forgotClockInTitle"), t("forgotClockInDesc"), [
+      { text: t("forgotClockInCancel"), style: "cancel" },
+      { text: t("endDayAnyway"), onPress: endDayWithoutClockIn },
+    ]);
+  }
+
+  async function endDayWithoutClockIn() {
+    if (!staffId || endingWithoutClockIn) return;
+    setEndingWithoutClockIn(true);
+    const now = new Date();
+    try {
+      await api.hr.clockOutWithoutClockIn({ staff_id: staffId, clock_out_time: now.toISOString() });
+      setDayEndedWithoutClockInAt(fmtTime(now.toISOString()));
+    } catch {
+      Alert.alert(t("forgotClockInError"));
+    } finally {
+      setEndingWithoutClockIn(false);
+    }
+  }
+
   if (loading && !active) {
     return (
       <View style={styles.center}>
@@ -100,7 +125,19 @@ export default function HomeScreen({ navigation }: Props) {
 
       <Card>
         {!active ? (
-          <Tile title={t("startMyDay")} sub={t("clockInSub")} onPress={() => navigation.navigate("StartDay")} />
+          <>
+            <Tile title={t("startMyDay")} sub={t("clockInSub")} onPress={() => navigation.navigate("StartDay")} />
+            {dayEndedWithoutClockInAt ? (
+              <View style={styles.noticeBox}>
+                <Text style={styles.noticeTitle}>{t("dayEndedAt")} {dayEndedWithoutClockInAt}</Text>
+                <Text style={styles.noticeText}>{t("dayEndedNoClockInDesc")}</Text>
+              </View>
+            ) : (
+              <Pressable onPress={confirmEndDayWithoutClockIn} disabled={endingWithoutClockIn} style={styles.forgotLink}>
+                <Text style={styles.forgotLinkText}>{endingWithoutClockIn ? t("endingDay") : t("forgotClockIn")}</Text>
+              </Pressable>
+            )}
+          </>
         ) : (
           <>
             <View style={styles.center2}>
@@ -171,4 +208,9 @@ const styles = StyleSheet.create({
   sectionTitle: { fontSize: 13, fontWeight: "700", color: colors.text },
   projectRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", backgroundColor: colors.bg, borderRadius: 10, padding: 12 },
   projectName: { fontSize: 14, fontWeight: "500", color: colors.text, flex: 1, marginRight: 8 },
+  forgotLink: { alignItems: "center", paddingVertical: 6 },
+  forgotLinkText: { fontSize: 12, color: colors.muted, textDecorationLine: "underline" },
+  noticeBox: { backgroundColor: "#fffbeb", borderWidth: 1, borderColor: "#fde68a", borderRadius: 12, padding: 12, gap: 2 },
+  noticeTitle: { fontSize: 13, fontWeight: "700", color: "#92400e" },
+  noticeText: { fontSize: 12, color: "#b45309" },
 });

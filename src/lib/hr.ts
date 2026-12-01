@@ -336,6 +336,13 @@ export interface TimesheetEmployee {
   name: string;
   startTime: string;
   endTime: string;
+  /** Raw ISO timestamps, used to prefill HR's time-correction form. */
+  clockInIso: string;
+  clockOutIso: string;
+  /** Employee ended the day without ever clocking in; HR needs to fill in the start. */
+  missedClockIn: boolean;
+  /** HR has corrected this entry at least once (see TimesheetAudit). */
+  edited: boolean;
   salaryPerHr: number;
   otPerHr: number;
   othersPerHr: number;
@@ -367,9 +374,11 @@ function tsDateLabel(ts?: number | string | null): string {
 export function mapTimesheetResponse(entries: any[], staffMap: Record<string, string> = {}): TimesheetDay[] {
   const byDate: Record<string, TimesheetDay> = {};
   for (const e of entries) {
-    const dateKey = toDateKey(e.date ?? e.clock_in_time);
+    // An entry created by "forgot to clock in" has no clock_in_time, so fall back to the clock-out.
+    const anchor = e.date ?? e.clock_in_time ?? e.clock_out_time;
+    const dateKey = toDateKey(anchor);
     if (!dateKey) continue;
-    if (!byDate[dateKey]) byDate[dateKey] = { dateKey, dateLabel: tsDateLabel(e.date ?? e.clock_in_time), employees: [] };
+    if (!byDate[dateKey]) byDate[dateKey] = { dateKey, dateLabel: tsDateLabel(anchor), employees: [] };
     const staffId = typeof e.staff === "string" ? e.staff : e.staff?._id ?? "";
     const staffName = staffMap[staffId] ?? e.staff?.name ?? e.staff?.email ?? "Unknown";
     byDate[dateKey].employees.push({
@@ -377,6 +386,10 @@ export function mapTimesheetResponse(entries: any[], staffMap: Record<string, st
       name: staffName,
       startTime: fmtTimeHR(e.clock_in_time),
       endTime: fmtTimeHR(e.clock_out_time),
+      clockInIso: e.clock_in_time ? new Date(e.clock_in_time).toISOString() : "",
+      clockOutIso: e.clock_out_time ? new Date(e.clock_out_time).toISOString() : "",
+      missedClockIn: !e.clock_in_time,
+      edited: !!e.last_edited_at,
       salaryPerHr: e.salary_per_hr ?? 0,
       otPerHr: e.ot_per_hr ?? 0,
       othersPerHr: e.others_per_hr ?? 0,
