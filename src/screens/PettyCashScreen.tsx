@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
@@ -58,7 +58,18 @@ export default function PettyCashScreen({ navigation }: Props) {
   const formErrors = attempted ? errorsFor(form) : {};
   const formValid = Object.values(errorsFor(form)).every((e) => !e);
 
+  // Editing a queued claim pulls it back into the form; the untouched original is kept so
+  // Cancel can put it back at its old position. Anything already typed into the form is
+  // queued first if complete, otherwise discarded after a confirmation.
+  const [editing, setEditing] = useState<{ key: string; index: number; original: Queued } | null>(null);
+  const formHasInput =
+    form.supplier.trim() !== "" || form.projectName !== "" || form.description.trim() !== "" || form.amount !== "" || form.attachment !== null;
+
   function addAnother() {
+    if (editing) {
+      updateQueued();
+      return;
+    }
     setAttempted(true);
     if (!formValid || !form.attachment) return;
     setQueue((q) => [...q, { ...form, key: `${Date.now()}-${Math.random()}`, attachment: form.attachment as PickedFile }]);
@@ -67,14 +78,70 @@ export default function PettyCashScreen({ navigation }: Props) {
     setError("");
   }
 
+  function startEdit(key: string) {
+    const index = queue.findIndex((c) => c.key === key);
+    if (index < 0) return;
+    const target = queue[index];
+    const begin = (next: Queued[]) => {
+      setQueue(next);
+      setForm({ date: target.date, supplier: target.supplier, projectName: target.projectName, description: target.description, currency: target.currency, amount: target.amount, attachment: target.attachment });
+      setEditing({ key, index: Math.min(index, next.length), original: target });
+      setAttempted(false);
+      setError("");
+    };
+    const rest = queue.filter((c) => c.key !== key);
+    if (!formHasInput) {
+      begin(rest);
+    } else if (formValid && form.attachment) {
+      begin([...rest, { ...form, key: `${Date.now()}-${Math.random()}`, attachment: form.attachment as PickedFile }]);
+    } else {
+      Alert.alert(t("pcDiscardCurrentTitle"), t("pcDiscardCurrent"), [
+        { text: t("pcCancelEdit"), style: "cancel" },
+        { text: t("pcDiscard"), style: "destructive", onPress: () => begin(rest) },
+      ]);
+    }
+  }
+
+  function updateQueued() {
+    if (!editing) return;
+    setAttempted(true);
+    if (!formValid || !form.attachment) return;
+    const updated: Queued = { ...form, key: editing.key, attachment: form.attachment as PickedFile };
+    setQueue((q) => {
+      const next = [...q];
+      next.splice(Math.min(editing.index, next.length), 0, updated);
+      return next;
+    });
+    setEditing(null);
+    setForm(emptyForm());
+    setAttempted(false);
+    setError("");
+  }
+
+  function cancelEdit() {
+    if (!editing) return;
+    const { index, original } = editing;
+    setQueue((q) => {
+      const next = [...q];
+      next.splice(Math.min(index, next.length), 0, original);
+      return next;
+    });
+    setEditing(null);
+    setForm(emptyForm());
+    setAttempted(false);
+  }
+
   async function submitAll() {
     const includeCurrent = formValid && !!form.attachment;
-    if (queue.length === 0 && !includeCurrent) {
+    // A claim pulled into the form for editing must be completed (or the edit cancelled)
+    // before the batch goes out, otherwise it would be dropped.
+    if ((queue.length === 0 && !includeCurrent) || (editing && !includeCurrent)) {
       setAttempted(true);
       return;
     }
     setSubmitting(true);
     setError("");
+    setEditing(null);
     const batch: Queued[] = includeCurrent
       ? [...queue, { ...form, key: "current", attachment: form.attachment as PickedFile }]
       : [...queue];
@@ -112,6 +179,7 @@ export default function PettyCashScreen({ navigation }: Props) {
   function reset() {
     setForm(emptyForm());
     setQueue([]);
+    setEditing(null);
     setAttempted(false);
     setSubmitted(false);
     setError("");
@@ -155,7 +223,23 @@ export default function PettyCashScreen({ navigation }: Props) {
           suppliers={suppliers}
           errors={formErrors}
         />
-        <SecondaryButton label={`+ ${t("pcAddAnother")}`} onPress={addAnother} />
+        {editing ? (
+          <View style={styles.editingBox}>
+            <Text style={styles.editingText}>
+              {t("pcEditingQueued")}: {editing.original.supplier || "—"} · {editing.original.currency} {Number(editing.original.amount || 0).toFixed(2)}
+            </Text>
+            <View style={styles.actionsRow}>
+              <View style={{ flex: 1 }}>
+                <PrimaryButton label={t("pcUpdateQueued")} onPress={updateQueued} disabled={submitting} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <SecondaryButton label={t("pcCancelEdit")} onPress={cancelEdit} />
+              </View>
+            </View>
+          </View>
+        ) : (
+          <SecondaryButton label={`+ ${t("pcAddAnother")}`} onPress={addAnother} />
+        )}
       </Card>
 
       {queue.length > 0 && (
@@ -170,7 +254,10 @@ export default function PettyCashScreen({ navigation }: Props) {
                 <Text style={styles.queueSupplier} numberOfLines={1}>{q.supplier}</Text>
                 <Text style={styles.muted}>{q.currency} {Number(q.amount).toFixed(2)} · {q.date}</Text>
               </View>
-              <Pressable onPress={() => setQueue((x) => x.filter((c) => c.key !== q.key))}>
+              <Pressable onPress={() => startEdit(q.key)} disabled={submitting}>
+                <Text style={styles.edit}>{t("pcEditQueued")}</Text>
+              </Pressable>
+              <Pressable onPress={() => setQueue((x) => x.filter((c) => c.key !== q.key))} disabled={submitting}>
                 <Text style={styles.remove}>{t("pcRemove")}</Text>
               </Pressable>
             </View>
@@ -204,5 +291,9 @@ const styles = StyleSheet.create({
   danger: { fontSize: 13, color: colors.danger },
   queueRow: { flexDirection: "row", alignItems: "center", backgroundColor: colors.bg, borderRadius: 10, padding: 12, gap: 8 },
   queueSupplier: { fontSize: 14, fontWeight: "600", color: colors.text },
+  edit: { color: colors.primary, fontWeight: "600", fontSize: 13 },
   remove: { color: colors.danger, fontWeight: "600", fontSize: 13 },
+  actionsRow: { flexDirection: "row", gap: 8 },
+  editingBox: { backgroundColor: "#fffbeb", borderWidth: 1, borderColor: "#fde68a", borderRadius: 12, padding: 12, gap: 10 },
+  editingText: { fontSize: 12, fontWeight: "600", color: "#b45309" },
 });
