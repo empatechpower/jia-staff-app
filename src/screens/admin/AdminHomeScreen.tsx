@@ -13,6 +13,7 @@ import TabBar from "../../components/dashboard/TabBar";
 import ChatListPane from "../../components/orders/ChatListPane";
 import { Chip, SecondaryButton } from "../../components/ui";
 import type { AdminStackParamList } from "../../navigation.admin";
+import AttendanceCard from "../../components/AttendanceCard";
 
 type Props = NativeStackScreenProps<AdminStackParamList, "AdminHome">;
 type Tab = "overview" | "orders" | "users" | "chats";
@@ -104,6 +105,7 @@ export default function AdminHomeScreen({ navigation }: Props) {
       <ScrollView contentContainerStyle={styles.content}>
         {tab === "overview" && (
           <>
+            <AttendanceCard navigation={navigation} />
             <View style={styles.statsGrid}>
               <StatCard label="Total Revenue" value={money(totalRevenue)} icon="💰" />
               <StatCard label="Total Orders" value={String(orders.length)} icon="📦" />

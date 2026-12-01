@@ -15,7 +15,7 @@ const LOCATIONS = ["On Site", "Office", "WFH"] as const;
 type Location_ = (typeof LOCATIONS)[number];
 const LOC_KEY = { "On Site": "loc_onsite", "Office": "loc_office", "WFH": "loc_wfh" } as const;
 
-import type { RootStackParamList as RootParams } from "../navigation";
+import type { AttendanceParamList as RootParams } from "../navigation";
 
 type GpsState = { status: "requesting" | "obtained" | "denied"; coords: LatLng | null };
 

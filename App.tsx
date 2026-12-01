@@ -103,6 +103,8 @@ function VendorRootStack() {
     <VendorStack.Navigator screenOptions={{ headerTintColor: colors.text, contentStyle: { backgroundColor: colors.bg } }}>
       <VendorStack.Screen name="VendorOrders" component={VendorOrdersScreen} options={{ title: "Assigned Orders", headerBackVisible: false }} />
       <VendorStack.Screen name="VendorOrderDetail" component={VendorOrderDetailScreen} options={{ title: "Order Details" }} />
+      <VendorStack.Screen name="StartDay" component={StartDayScreen} options={{ title: "Start My Day" }} />
+      <VendorStack.Screen name="RecordProject" component={RecordProjectScreen} options={{ title: "Record Project" }} />
     </VendorStack.Navigator>
   );
 }
@@ -113,6 +115,8 @@ function AdminRootStack() {
       <AdminStack.Screen name="AdminHome" component={AdminHomeScreen} options={{ title: "Admin Portal", headerBackVisible: false }} />
       <AdminStack.Screen name="AdminOrderDetail" component={AdminOrderDetailScreen} options={{ title: "Order Details" }} />
       <AdminStack.Screen name="ChatThread" component={ChatThreadScreen} options={({ route }) => ({ title: route.params.userName })} />
+      <AdminStack.Screen name="StartDay" component={StartDayScreen} options={{ title: "Start My Day" }} />
+      <AdminStack.Screen name="RecordProject" component={RecordProjectScreen} options={{ title: "Record Project" }} />
     </AdminStack.Navigator>
   );
 }
@@ -124,6 +128,8 @@ function SalespersonRootStack() {
       <SalespersonStack.Screen name="SalespersonOrderDetail" component={SalespersonOrderDetailScreen} options={{ title: "Order Details" }} />
       <SalespersonStack.Screen name="PaymentRequestForm" component={PaymentRequestFormScreen} options={{ title: "Payment Request" }} />
       <SalespersonStack.Screen name="ChatThread" component={ChatThreadScreen} options={({ route }) => ({ title: route.params.userName })} />
+      <SalespersonStack.Screen name="StartDay" component={StartDayScreen} options={{ title: "Start My Day" }} />
+      <SalespersonStack.Screen name="RecordProject" component={RecordProjectScreen} options={{ title: "Record Project" }} />
     </SalespersonStack.Navigator>
   );
 }
@@ -133,6 +139,8 @@ function AccountsRootStack() {
     <AccountsStack.Navigator screenOptions={{ headerTintColor: colors.text, contentStyle: { backgroundColor: colors.bg } }}>
       <AccountsStack.Screen name="AccountsHome" component={AccountsHomeScreen} options={{ title: "Accounts Portal", headerBackVisible: false }} />
       <AccountsStack.Screen name="AccountsProcess" component={AccountsProcessScreen} options={{ title: "Process Payment" }} />
+      <AccountsStack.Screen name="StartDay" component={StartDayScreen} options={{ title: "Start My Day" }} />
+      <AccountsStack.Screen name="RecordProject" component={RecordProjectScreen} options={{ title: "Record Project" }} />
     </AccountsStack.Navigator>
   );
 }
@@ -143,6 +151,8 @@ function HRRootStack() {
       <HRStack.Screen name="HRHome" component={HRHomeScreen} options={{ title: "HR Portal", headerBackVisible: false }} />
       <HRStack.Screen name="HRStaffForm" component={HRStaffFormScreen} options={({ route }) => ({ title: route.params?.staff ? "Staff Details" : "Create New Staff" })} />
       <HRStack.Screen name="HRProjectForm" component={HRProjectFormScreen} options={({ route }) => ({ title: route.params?.project ? "Project Details" : "Create Project" })} />
+      <HRStack.Screen name="StartDay" component={StartDayScreen} options={{ title: "Start My Day" }} />
+      <HRStack.Screen name="RecordProject" component={RecordProjectScreen} options={{ title: "Record Project" }} />
     </HRStack.Navigator>
   );
 }

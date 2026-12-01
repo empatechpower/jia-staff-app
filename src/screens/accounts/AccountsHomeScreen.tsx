@@ -16,6 +16,7 @@ import {
   type PaymentStatus,
 } from "../../lib/payments";
 import type { AccountsStackParamList } from "../../navigation.accounts";
+import AttendanceCard from "../../components/AttendanceCard";
 
 type Props = NativeStackScreenProps<AccountsStackParamList, "AccountsHome">;
 
@@ -92,6 +93,7 @@ export default function AccountsHomeScreen({ navigation }: Props) {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+      <AttendanceCard navigation={navigation} />
       {urgentCount > 0 && (
         <View style={styles.urgentBanner}>
           <Text style={styles.urgentBannerText}>

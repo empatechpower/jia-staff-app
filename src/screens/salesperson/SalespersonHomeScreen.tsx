@@ -13,6 +13,7 @@ import TabBar from "../../components/dashboard/TabBar";
 import ChatListPane from "../../components/orders/ChatListPane";
 import { SecondaryButton } from "../../components/ui";
 import type { SalespersonStackParamList } from "../../navigation.salesperson";
+import AttendanceCard from "../../components/AttendanceCard";
 
 type Props = NativeStackScreenProps<SalespersonStackParamList, "SalespersonHome">;
 type Tab = "orders" | "paymentRequest" | "chats";
@@ -75,6 +76,7 @@ export default function SalespersonHomeScreen({ navigation }: Props) {
       <ScrollView contentContainerStyle={styles.content}>
         {tab === "orders" && (
           <>
+            <AttendanceCard navigation={navigation} accent={roleAccent.salesperson} />
             <View style={styles.statsGrid}>
               <StatCard label="Total Orders" value={String(orders.length)} icon="📦" />
               <StatCard label="Pending" value={String(orders.filter((o) => o.status?.toLowerCase() === "pending").length)} icon="⏳" />

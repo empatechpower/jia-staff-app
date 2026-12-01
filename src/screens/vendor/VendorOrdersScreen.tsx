@@ -8,6 +8,7 @@ import { colors } from "../../lib/theme";
 import { Chip, SecondaryButton } from "../../components/ui";
 import { formatDate, getProgress, getStage, money, STAGE_COLORS, type BubbleOrder, type OrderStage } from "../../lib/orders";
 import type { VendorStackParamList } from "../../navigation.vendor";
+import AttendanceCard from "../../components/AttendanceCard";
 
 type Props = NativeStackScreenProps<VendorStackParamList, "VendorOrders">;
 
@@ -45,6 +46,7 @@ export default function VendorOrdersScreen({ navigation }: Props) {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+      <AttendanceCard navigation={navigation} />
       <View style={styles.badgeRow}>
         <Text style={styles.badge}>Read-only</Text>
       </View>

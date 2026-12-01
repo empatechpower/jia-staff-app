@@ -25,6 +25,7 @@ import HRSettingsTab from "../../components/hr/HRSettingsTab";
 import { Chip, SecondaryButton } from "../../components/ui";
 import { shareCsv } from "../../lib/csv";
 import type { HRStackParamList } from "../../navigation.hr";
+import AttendanceCard from "../../components/AttendanceCard";
 
 type Props = NativeStackScreenProps<HRStackParamList, "HRHome">;
 type Tab = "overview" | "staff" | "projects" | "timesheet" | "leave" | "pettyCash" | "settings";
@@ -141,6 +142,7 @@ export default function HRHomeScreen({ navigation }: Props) {
       <ScrollView contentContainerStyle={styles.content}>
         {tab === "overview" && (
           <>
+            <AttendanceCard navigation={navigation} accent={roleAccent.hr} />
             <View style={styles.statsGrid}>
               <StatCard label="Total Staff" value={String(staff.length)} icon="👥" />
               <StatCard label="Active Projects" value={String(projects.length)} icon="📁" />

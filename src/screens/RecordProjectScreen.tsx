@@ -8,7 +8,7 @@ import { loadProjects, type Project } from "../lib/projects";
 
 const WORK_TYPES = ["Design & Consultation", "Technical & Documentation", "Project Execution", "Production Work"] as const;
 
-import type { RootStackParamList as RootParams } from "../navigation";
+import type { AttendanceParamList as RootParams } from "../navigation";
 
 export default function RecordProjectScreen({ navigation, route }: NativeStackScreenProps<RootParams, "RecordProject">) {
   const { timesheetEntryId, staffId, activeProjectEntryId } = route.params;
