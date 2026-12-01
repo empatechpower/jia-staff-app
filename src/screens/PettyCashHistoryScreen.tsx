@@ -70,7 +70,9 @@ export default function PettyCashHistoryScreen({ navigation }: Props) {
         {tiles.map((tile) => (
           <Card key={tile.label} style={styles.tile}>
             <Text style={styles.tileLabel}>{tile.label}</Text>
-            <Text style={[styles.tileValue, { color: tile.color }]}>{formatTotals(tile.list)}</Text>
+            <Text style={[styles.tileValue, { color: tile.list.length === 0 ? colors.faint : tile.color }]}>
+              {tile.list.length === 0 ? "0.00" : formatTotals(tile.list)}
+            </Text>
             <Text style={styles.tileCount}>{tile.list.length} {tile.list.length === 1 ? t("claim") : t("claims")}</Text>
           </Card>
         ))}
