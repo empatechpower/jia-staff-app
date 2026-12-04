@@ -150,6 +150,9 @@ export const api = {
     approvePettyCashClaim: (claimId: string) => post<void>("/approve_petty_cash_claim", { claim_id: claimId }),
     rejectPettyCashClaim: (claimId: string, reason?: string) =>
       post<void>("/reject_petty_cash_claim", { claim_id: claimId, rejection_reason: reason }),
+    /** Accounts: record that an approved claim has been paid out (paidAt is YYYY-MM-DD). */
+    markPettyCashClaimPaid: (claimId: string, paidAt: string) =>
+      post<void>("/mark_petty_cash_claim_paid", { claim_id: claimId, payment_status: "paid", paid_at: paidAt }),
     getOfficeLocation: () => get<{ response: { address?: string; lat?: number; lng?: number; radius_meters?: number } }>("/get_office_location"),
     updateOfficeLocation: (payload: { address: string; lat: number; lng: number; radius_meters: number }) =>
       post<void>("/update_office_location", payload),

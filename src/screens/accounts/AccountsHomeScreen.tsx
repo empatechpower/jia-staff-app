@@ -17,6 +17,7 @@ import {
 } from "../../lib/payments";
 import type { AccountsStackParamList } from "../../navigation.accounts";
 import AttendanceCard from "../../components/AttendanceCard";
+import PettyCashPayouts from "../../components/accounts/PettyCashPayouts";
 
 type Props = NativeStackScreenProps<AccountsStackParamList, "AccountsHome">;
 
@@ -35,6 +36,7 @@ export default function AccountsHomeScreen({ navigation }: Props) {
   const [statusFilter, setStatusFilter] = useState<PaymentStatus | "all">("all");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
+  const [view, setView] = useState<"requests" | "petty">("requests");
 
   const load = useCallback(() => {
     setLoading(true);
@@ -83,7 +85,7 @@ export default function AccountsHomeScreen({ navigation }: Props) {
     return [...totals.entries()];
   }, [outstandingBySupplier]);
 
-  if (loading && requests.length === 0) {
+  if (view === "requests" && loading && requests.length === 0) {
     return (
       <View style={styles.center}>
         <ActivityIndicator color={colors.primary} />
@@ -94,6 +96,18 @@ export default function AccountsHomeScreen({ navigation }: Props) {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <AttendanceCard navigation={navigation} />
+      <View style={styles.tabs}>
+        {([["requests", "Payment requests"], ["petty", "Petty cash"]] as const).map(([key, label]) => (
+          <Pressable key={key} style={[styles.tab, view === key && styles.tabActive]} onPress={() => setView(key)}>
+            <Text style={[styles.tabText, view === key && styles.tabTextActive]}>{label}</Text>
+          </Pressable>
+        ))}
+      </View>
+
+      {view === "petty" ? (
+        <PettyCashPayouts />
+      ) : (
+      <>
       {urgentCount > 0 && (
         <View style={styles.urgentBanner}>
           <Text style={styles.urgentBannerText}>
@@ -160,6 +174,8 @@ export default function AccountsHomeScreen({ navigation }: Props) {
           </View>
         ))}
       </Card>
+      </>
+      )}
 
       <SecondaryButton label="Sign out" onPress={signOut} />
     </ScrollView>
@@ -168,6 +184,11 @@ export default function AccountsHomeScreen({ navigation }: Props) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
+  tabs: { flexDirection: "row", backgroundColor: colors.card, borderRadius: 12, padding: 4, gap: 4 },
+  tab: { flex: 1, paddingVertical: 10, borderRadius: 9, alignItems: "center" },
+  tabActive: { backgroundColor: colors.text },
+  tabText: { fontSize: 13, fontWeight: "600", color: colors.muted },
+  tabTextActive: { color: "#fff" },
   center: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.bg },
   content: { padding: 16, gap: 12 },
   urgentBanner: { backgroundColor: "#fef2f2", borderWidth: 1, borderColor: "#fecaca", borderRadius: 12, padding: 12 },
